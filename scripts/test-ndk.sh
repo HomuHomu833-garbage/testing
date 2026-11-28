@@ -17,7 +17,7 @@ bad()  { local m; m=$(tr '\n' ' ' <<<"${2:-}" | tr -s ' '); [ ${#m} -gt 900 ] &&
   log "FAIL  [$CUR] $1 :: $m"; nf=$((nf+1)); }
 skip() { log "SKIP  [$CUR] $1"; }
 TO() { if [ "$(type -t "$1")" != function ] && command -v timeout >/dev/null; then timeout 900 "$@"; else "$@"; fi; }
-expect() { local l=$1 p=$2 out rc; shift 2; out=$(TO "$@" 2>&1); rc=$?
+expect() { local l=$1 p=$2 out rc; shift 2; out=$(TO "$@" 2>&1); rc=$?; out=${out//$'\r'/}
   if [ $rc -eq 0 ] && grep -qE -- "$p" <<<"$out"; then pass "$l"; else bad "$l (rc=$rc, wanted /$p/)" "$out"; return 1; fi; }
 P() { local p=$1
   if [ -n "$WINE" ]; then p="Z:${p//\//\\}"
