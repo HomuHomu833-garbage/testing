@@ -5,7 +5,14 @@
 set -eu
 a=$1 sr=$2
 conf=/usr/lib/binfmt.d/qemu-$a.conf
-[ -f "$conf" ] || exit 0
+p=/proc/sys/fs/binfmt_misc/qemu-$a
+if [ ! -f "$conf" ]; then
+  # registered by hand (arm on arm64 hosts): rebuild the line from the live entry
+  [ -f "$p" ] || exit 0
+  hx(){ awk -v k="$1" '$1==k{print $2}' "$p" | sed 's/../\\x&/g'; }
+  conf=$RUNNER_TEMP/qemu-$a.conf
+  echo ":qemu-$a:M:$(awk '$1=="offset"{print $2}' "$p"):$(hx magic):$(hx mask):x:F" > "$conf"
+fi
 q=$(command -v "qemu-$a" || command -v "qemu-$a-static")
 w=/usr/local/libexec/qemu-sysroot/$a
 sudo mkdir -p "${w%/*}"
