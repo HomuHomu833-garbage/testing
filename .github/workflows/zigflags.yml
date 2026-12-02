@@ -19,6 +19,6 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w ghcr.io/homuhomu833/ndk-builder:latest sh -c '
             zig version
             for fl in "" "-mstack-alignment=16" "-mstackrealign -mstack-alignment=16" "-Xclang -mstack-alignment=16" "-mllvm -stack-alignment=16"; do
-              echo "== [$fl]"; zig cc -target x86-netbsd-none -O2 -S -o - s.c $fl 2>&1 | grep -vE "^\s*\.|^#" | head -14
+              echo "== [$fl]"; zig cc -target x86-netbsd-none -O2 -S -o o.s s.c $fl 2>&1 | grep -v unused; grep -vE "^\s*\.|^#" o.s | head -14
             done
-            echo "== wrapper"; ZIG_TARGET=x86-netbsd-none /opt/zig-as-llvm/bin/cc -O2 -S -o - s.c 2>&1 | grep -vE "^\s*\.|^#" | head -14'
+            echo "== wrapper"; ZIG_TARGET=x86-netbsd-none /opt/zig-as-llvm/bin/cc -O2 -S -o o.s s.c 2>&1 | grep -v unused; grep -vE "^\s*\.|^#" o.s | head -14'
