@@ -1,0 +1,24 @@
+name: zig flag probe
+on: workflow_dispatch
+permissions:
+  contents: read
+  packages: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          cat > s.c <<'C'
+          void g(int, int); void f(void) { g(1, 13); }
+          C
+          docker run --rm -v "$PWD:/w" -w /w ghcr.io/homuhomu833/ndk-builder:latest sh -c '
+            zig version
+            for fl in "" "-mstack-alignment=16" "-mstackrealign -mstack-alignment=16" "-Xclang -mstack-alignment=16" "-mllvm -stack-alignment=16"; do
+              echo "== [$fl]"; zig cc -target x86-netbsd-none -O2 -S -o - s.c $fl 2>&1 | grep -vE "^\s*\.|^#" | head -14
+            done
+            echo "== wrapper"; ZIG_TARGET=x86-netbsd-none /opt/zig-as-llvm/bin/cc -O2 -S -o - s.c 2>&1 | grep -vE "^\s*\.|^#" | head -14'
