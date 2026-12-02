@@ -60,13 +60,14 @@ printf 'BITS 64\nglobal f\nsection .text\nf: mov eax, 42\n ret\n' > "$FIX/t.asm"
 for T in "$@"; do
   CUR="$T"; d="$WORK/x/$T"; rm -rf "$d"; mkdir -p "$d"
   case $T in *-w64-mingw32) a="android-ndk-$VER-$T.7z" ;; *) a="android-ndk-$VER-$T.tar.xz" ;; esac
-  if ! curl -fsSL --retry 5 --retry-all-errors -o "$d/$a" "https://github.com/$REPO/releases/download/$TAG/$a"; then
-    bad "download $a"; continue; fi
+  u="https://github.com/$REPO/releases/download/$TAG/$a"
   case $a in
-    *.7z) if command -v 7z >/dev/null; then (cd "$d" && 7z x -y "$a" >/dev/null); else (cd "$d" && tar -xf "$a"); fi ;;
-    *) tar -xJf "$d/$a" -C "$d" ;;
+    *.7z) if ! curl -fsSL --retry 5 --retry-all-errors -o "$d/$a" "$u"; then bad "download $a"; continue; fi
+      if command -v 7z >/dev/null; then (cd "$d" && 7z x -y "$a" >/dev/null); else (cd "$d" && tar -xf "$a"); fi
+      rm -f "$d/$a" ;;
+    # stream: the archive and the tree together overflow small VM disks
+    *) if ! curl -fsSL --retry 5 --retry-all-errors "$u" | tar -xJf - -C "$d"; then bad "download/extract $a"; rm -rf "$d"; continue; fi ;;
   esac
-  rm -f "$d/$a"
   ndk=$(find "$d" -maxdepth 2 -name source.properties | head -1); ndk=${ndk%/source.properties}
   [ -d "$ndk" ] || { bad "no NDK in $a"; continue; }
   pb=$(find "$ndk/prebuilt" -mindepth 2 -maxdepth 2 -type d -name bin | head -1)
