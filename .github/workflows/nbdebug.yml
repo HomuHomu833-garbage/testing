@@ -37,6 +37,6 @@ jobs:
           file $m; uname -a
           printf 'a:\n\t@echo A\nb:\n\t@echo B\nall: a b\n' > Makefile
           echo "== gdb -O -j2"
-          gdb -batch -ex 'set follow-fork-mode parent' -ex run -ex 'bt 30' -ex 'info registers' -ex 'x/8i $pc' --args $m -O -j2 all 2>&1 | tail -60
+          gdb -batch -ex 'set follow-fork-mode parent' -ex 'break main' -ex run -ex 'p/x $esp' -ex 'p/x $esp & 15' -ex 'x/6i $pc' -ex continue -ex 'bt 30' -ex 'info registers' -ex 'x/8i $pc' --args $m -O -j2 all 2>&1 | tail -60
           echo "== ktrace -O -j2"; ktrace -i -f $d/kt $m -O -j2 all >/dev/null 2>&1
           kdump -f $d/kt | grep -B40 -m1 PSIG | tail -45
